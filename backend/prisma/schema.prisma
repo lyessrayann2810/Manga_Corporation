@@ -6,12 +6,68 @@ datasource db {
   provider = "mysql"
 }
 
-enum Role {
-  USER
-  ADMIN
+model commande {
+  id            Int             @id @default(autoincrement())
+  date          DateTime        @default(now())
+  statut        commande_statut @default(EN_ATTENTE)
+  total         Decimal         @db.Decimal(10, 2)
+  utilisateurId Int
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime
+  utilisateur   utilisateur     @relation(fields: [utilisateurId], references: [id], onDelete: Cascade, map: "Commande_utilisateurId_fkey")
+  lignecommande lignecommande[]
+  paiement      paiement?
+
+  @@index([utilisateurId], map: "Commande_utilisateurId_fkey")
 }
 
-enum StatutCommande {
+model lignecommande {
+  id           Int      @id @default(autoincrement())
+  quantite     Int
+  prixUnitaire Decimal  @db.Decimal(10, 2)
+  commandeId   Int
+  produitId    Int
+  commande     commande @relation(fields: [commandeId], references: [id], onDelete: Cascade, map: "LigneCommande_commandeId_fkey")
+  produit      produit  @relation(fields: [produitId], references: [id], map: "LigneCommande_produitId_fkey")
+
+  @@index([commandeId], map: "LigneCommande_commandeId_fkey")
+  @@index([produitId], map: "LigneCommande_produitId_fkey")
+}
+
+model paiement {
+  id         Int             @id @default(autoincrement())
+  montant    Decimal         @db.Decimal(10, 2)
+  statut     paiement_statut @default(EN_ATTENTE)
+  commandeId Int             @unique(map: "Paiement_commandeId_key")
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime
+  commande   commande        @relation(fields: [commandeId], references: [id], onDelete: Cascade, map: "Paiement_commandeId_fkey")
+}
+
+model produit {
+  id            Int             @id @default(autoincrement())
+  nom           String
+  prix          Decimal         @db.Decimal(10, 2)
+  description   String
+  stock         Int             @default(0)
+  image         String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime
+  lignecommande lignecommande[]
+}
+
+model utilisateur {
+  id         Int              @id @default(autoincrement())
+  nom        String
+  email      String           @unique(map: "Utilisateur_email_key")
+  motDePasse String
+  role       utilisateur_role @default(USER)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime
+  commande   commande[]
+}
+
+enum commande_statut {
   EN_ATTENTE
   VALIDEE
   EXPEDIEE
@@ -19,70 +75,14 @@ enum StatutCommande {
   ANNULEE
 }
 
-enum StatutPaiement {
+enum paiement_statut {
   EN_ATTENTE
   ACCEPTE
   REFUSE
   REMBOURSE
 }
 
-model Utilisateur {
-  id         Int        @id @default(autoincrement())
-  nom        String
-  email      String     @unique
-  motDePasse String
-  role       Role       @default(USER)
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
-
-  commandes  Commande[]
-}
-
-model Produit {
-  id             Int              @id @default(autoincrement())
-  nom            String
-  prix           Decimal          @db.Decimal(10, 2)
-  description    String
-  stock          Int              @default(0)
-  image          String?
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
-
-  lignesCommande LigneCommande[]
-}
-
-model Commande {
-  id             Int              @id @default(autoincrement())
-  date           DateTime         @default(now())
-  statut         StatutCommande   @default(EN_ATTENTE)
-  total          Decimal          @db.Decimal(10, 2)
-  utilisateurId  Int
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
-
-  utilisateur    Utilisateur      @relation(fields: [utilisateurId], references: [id], onDelete: Cascade)
-  lignesCommande LigneCommande[]
-  paiement       Paiement?
-}
-
-model LigneCommande {
-  id           Int      @id @default(autoincrement())
-  quantite     Int
-  prixUnitaire Decimal  @db.Decimal(10, 2)
-  commandeId   Int
-  produitId    Int
-
-  commande     Commande @relation(fields: [commandeId], references: [id], onDelete: Cascade)
-  produit      Produit  @relation(fields: [produitId], references: [id])
-}
-
-model Paiement {
-  id         Int             @id @default(autoincrement())
-  montant    Decimal         @db.Decimal(10, 2)
-  statut     StatutPaiement  @default(EN_ATTENTE)
-  commandeId Int             @unique
-  createdAt  DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
-
-  commande   Commande        @relation(fields: [commandeId], references: [id], onDelete: Cascade)
+enum utilisateur_role {
+  USER
+  ADMIN
 }

@@ -1,6 +1,6 @@
 const express = require("express");
 const cors = require("cors");
-const produitRoutes = require("./routes/produit.routes");
+const produitRoutes = require("./produit.routes");
 
 const app = express();
 
